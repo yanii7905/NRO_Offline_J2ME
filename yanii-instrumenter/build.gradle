@@ -1,0 +1,29 @@
+plugins {
+    id 'java'
+}
+
+dependencies {
+    implementation 'org.ow2.asm:asm:9.11'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.register('instrumentYaniiJar', JavaExec) {
+    dependsOn tasks.named('classes')
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'ru.yanii.tools.JarInstrumenter'
+    args rootProject.file('app/libs/Ngoc_Rong_Offline_Yanii_v1.0.jar').absolutePath,
+         rootProject.file('app/libs/Yanii-instrumented.jar').absolutePath,
+         rootProject.file('app/src/midlet/resources').absolutePath
+    inputs.file(rootProject.file('app/libs/Ngoc_Rong_Offline_Yanii_v1.0.jar'))
+    outputs.file(rootProject.file('app/libs/Yanii-instrumented.jar'))
+    doFirst {
+        def input = rootProject.file('app/libs/Ngoc_Rong_Offline_Yanii_v1.0.jar')
+        if (!input.isFile()) {
+            throw new RuntimeException('Copy Ngoc_Rong_Offline_Yanii_v1.0.jar to app/libs/Ngoc_Rong_Offline_Yanii_v1.0.jar first.')
+        }
+    }
+}
