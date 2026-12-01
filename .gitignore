@@ -15,6 +15,7 @@ output.json
 # Gradle files
 .gradle/
 build/
+local.properties
 
 # Log Files
 *.log
@@ -36,3 +37,7 @@ captures/
 .externalNativeBuild
 .cxx
 keystore.properties
+
+# macOS and JVM diagnostics
+.DS_Store
+*.hprof

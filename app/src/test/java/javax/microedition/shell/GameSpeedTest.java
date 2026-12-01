@@ -24,11 +24,18 @@ public class GameSpeedTest {
 
 		GameSpeed.setMultiplierQuarterUnits(12);
 		assertEquals(34, GameSpeed.scaleDelay(100));
+
+		GameSpeed.setMultiplierQuarterUnits(20);
+		assertEquals(20, GameSpeed.scaleDelay(100));
 	}
 
 	@Test
-	public void acceptsOnlySpeedsFromOneToThreeTimes() {
-		for (int speed : new int[]{3, 13}) {
+	public void acceptsOnlySpeedsFromOneToFiveTimes() {
+		GameSpeed.setMultiplierQuarterUnits(20);
+		assertEquals(20, GameSpeed.getMultiplierQuarterUnits());
+		GameSpeed.setMultiplierQuarterUnits(4);
+
+		for (int speed : new int[]{3, 21}) {
 			try {
 				GameSpeed.setMultiplierQuarterUnits(speed);
 				fail("Expected IllegalArgumentException for speed " + speed);

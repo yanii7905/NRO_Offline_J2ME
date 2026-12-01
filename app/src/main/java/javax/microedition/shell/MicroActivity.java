@@ -753,7 +753,7 @@ public class MicroActivity extends AppCompatActivity {
 				ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
 		SeekBar speedSeekBar = new SeekBar(this);
-		speedSeekBar.setMax(8);
+		speedSeekBar.setMax(16);
 		speedSeekBar.setProgress(selectedSpeed[0] - 4);
 		content.addView(speedSeekBar, new LinearLayout.LayoutParams(
 				ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

@@ -11,8 +11,8 @@ public final class GameSpeed {
 	}
 
 	public static synchronized void setMultiplierQuarterUnits(int multiplierQuarterUnits) {
-		if (multiplierQuarterUnits < 4 || multiplierQuarterUnits > 12) {
-			throw new IllegalArgumentException("Game speed must be between 1x and 3x in 0.25x steps");
+		if (multiplierQuarterUnits < 4 || multiplierQuarterUnits > 20) {
+			throw new IllegalArgumentException("Game speed must be between 1x and 5x in 0.25x steps");
 		}
 		long nowNanos = System.nanoTime();
 		long virtualNow = currentTimeMillis();
