@@ -53,7 +53,7 @@ app/build/outputs/apk/midlet/debug/Ngoc_Rong_Offline_Yanii-1.0.0-debug.apk
 
 Chép APK sang thiết bị Android, mở file để cài đặt và cho phép cài ứng dụng từ nguồn đó nếu Android hỏi. Sau khi cài, mở **Ngọc Rồng**.
 
-Chạm icon game ở giữa mép trên màn hình để chọn tốc độ từ `1.00x` đến `3.00x`, theo nấc `0.25x`; xác nhận lựa chọn để áp dụng.
+Khi đã vào màn chơi, chạm nút tăng tốc bên dưới nút chat để chọn tốc độ từ `1.00x` đến `5.00x`, theo nấc `0.25x`; xác nhận lựa chọn để áp dụng.
 
 ## Thay JAR hoặc xử lý lỗi
 

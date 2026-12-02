@@ -33,11 +33,14 @@ import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.text.method.DigitsKeyListener;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -79,6 +82,8 @@ import org.acra.ErrorReporter;
 
 import java.io.File;
 import java.io.IOException;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Objects;
@@ -104,11 +109,26 @@ import ru.playsoftware.j2meloader.util.Constants;
 import ru.playsoftware.j2meloader.util.LogUtils;
 
 public class MicroActivity extends AppCompatActivity {
+	private static final String TAG = MicroActivity.class.getSimpleName();
+	private static final String GAME_CANVAS_CLASS = "x.xjcx";
+	private static final String GAME_SCENE_CLASS = "x.xqfu";
+	private static final String GAMEPLAY_SCENE_CLASS = "x.x1at";
+	private static final long GAME_SPEED_VISIBILITY_POLL_MS = 250;
 	private static final int ORIENTATION_DEFAULT = 0;
 	private static final int ORIENTATION_AUTO = 1;
 	private static final int ORIENTATION_PORTRAIT = 2;
 	private static final int ORIENTATION_LANDSCAPE = 3;
 
+	private final Handler gameSpeedVisibilityHandler = new Handler(Looper.getMainLooper());
+	private final Runnable gameSpeedVisibilityUpdater = new Runnable() {
+		@Override
+		public void run() {
+			updateGameSpeedButtonVisibility();
+			if (visible && current instanceof Canvas) {
+				gameSpeedVisibilityHandler.postDelayed(this, GAME_SPEED_VISIBILITY_POLL_MS);
+			}
+		}
+	};
 	private Displayable current;
 	private boolean visible;
 	private boolean pauseSuppressed;
@@ -125,6 +145,8 @@ public class MicroActivity extends AppCompatActivity {
 	private int toolbarHeight;
 	private int menuKey;
 	private String appPath;
+	private Field gameSceneField;
+	private boolean gameSceneFieldLookupAttempted;
 
 	public ActivityMicroBinding binding;
 
@@ -255,6 +277,7 @@ public class MicroActivity extends AppCompatActivity {
 	public void onResume() {
 		super.onResume();
 		visible = true;
+		refreshGameSpeedButtonVisibility();
 		if (!pauseSuppressed) {
 			MidletThread.resumeApp();
 		}
@@ -263,6 +286,10 @@ public class MicroActivity extends AppCompatActivity {
 	@Override
 	public void onPause() {
 		hideSoftInput();
+		gameSpeedVisibilityHandler.removeCallbacks(gameSpeedVisibilityUpdater);
+		if (gameSpeedButton != null) {
+			gameSpeedButton.setVisibility(View.GONE);
+		}
 		if (!pauseSuppressed && !pauseDisabled) {
 			visible = false;
 			MidletThread.pauseApp();
@@ -802,11 +829,62 @@ public class MicroActivity extends AppCompatActivity {
 		gameSpeedButton.setFocusable(true);
 		gameSpeedButton.setOnClickListener(view -> showGameSpeedDialog());
 		FrameLayout.LayoutParams layoutParams = new FrameLayout.LayoutParams(
-				dp(48), dp(48), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-		layoutParams.setMargins(0, dp(12), 0, 0);
+				dp(48), dp(48), Gravity.TOP | Gravity.END);
+		layoutParams.setMargins(0, dp(68), dp(11), 0);
 		binding.midletFrame.addView(gameSpeedButton, layoutParams);
 		gameSpeedButton.setVisibility(View.GONE);
 		updateGameSpeedButton();
+	}
+
+	private void refreshGameSpeedButtonVisibility() {
+		gameSpeedVisibilityHandler.removeCallbacks(gameSpeedVisibilityUpdater);
+		if (gameSpeedButton == null) {
+			return;
+		}
+		if (visible && current instanceof Canvas) {
+			gameSpeedVisibilityUpdater.run();
+		} else {
+			gameSpeedButton.setVisibility(View.GONE);
+		}
+	}
+
+	private void updateGameSpeedButtonVisibility() {
+		if (gameSpeedButton == null) {
+			return;
+		}
+		gameSpeedButton.setVisibility(isGameplaySceneActive() ? View.VISIBLE : View.GONE);
+	}
+
+	private boolean isGameplaySceneActive() {
+		if (BuildConfig.FULL_EMULATOR || current == null
+				|| !GAME_CANVAS_CLASS.equals(current.getClass().getName())) {
+			return false;
+		}
+		if (!gameSceneFieldLookupAttempted) {
+			gameSceneFieldLookupAttempted = true;
+			for (Field field : current.getClass().getDeclaredFields()) {
+				if (Modifier.isStatic(field.getModifiers())
+						&& GAME_SCENE_CLASS.equals(field.getType().getName())) {
+					gameSceneField = field;
+					break;
+				}
+			}
+			if (gameSceneField == null) {
+				Log.e(TAG, "Unable to find the game scene field on " + GAME_CANVAS_CLASS);
+				return false;
+			}
+		}
+		if (gameSceneField == null) {
+			return false;
+		}
+		try {
+			Object scene = gameSceneField.get(null);
+			return scene != null && GAMEPLAY_SCENE_CLASS.equals(scene.getClass().getName());
+		} catch (IllegalAccessException e) {
+			Log.e(TAG, "Unable to read the current game scene", e);
+			gameSceneField = null;
+			return false;
+		}
 	}
 
 	private void updateGameSpeedButton() {
@@ -862,6 +940,7 @@ public class MicroActivity extends AppCompatActivity {
 				current.clearDisplayableView();
 			}
 			if (next instanceof Alert) {
+				refreshGameSpeedButtonVisibility();
 				return;
 			}
 			binding.displayableContainer.removeAllViews();
@@ -873,9 +952,6 @@ public class MicroActivity extends AppCompatActivity {
 				hideSystemUI();
 				actionBar.hide();
 				layoutParams.height = 0;
-				if (gameSpeedButton != null) {
-					gameSpeedButton.setVisibility(next instanceof Canvas ? View.VISIBLE : View.GONE);
-				}
 			} else if (next instanceof Canvas) {
 				hideSystemUI();
 				if (gameSpeedButton != null) {
@@ -907,11 +983,13 @@ public class MicroActivity extends AppCompatActivity {
 			if (next != null) {
 				binding.displayableContainer.addView(next.getDisplayableView());
 			}
+			refreshGameSpeedButtonVisibility();
 		}
 	}
 
 	@Override
 	protected void onDestroy() {
+		gameSpeedVisibilityHandler.removeCallbacks(gameSpeedVisibilityUpdater);
 		// Stop the MIDlet thread explicitly (fixes stuck audio)
 		MidletThread.destroyApp();
 		binding = null;
